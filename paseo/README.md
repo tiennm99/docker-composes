@@ -36,7 +36,7 @@ variables from `.env.example`, and add a domain for `paseo` on port 6767. Set
 
 | Variable | Default | Notes |
 | --- | --- | --- |
-| `PASEO_AGENT_PACKAGES` | `@anthropic-ai/claude-code @openai/codex opencode-ai` | npm packages of the agent CLIs baked into the image, space-separated. Empty installs none. |
+| `PASEO_AGENT_PACKAGES` | `@anthropic-ai/claude-code @openai/codex opencode-ai` | npm packages of the agent CLIs baked into the image, space-separated. `none` installs none. |
 | `PASEO_DEV_PACKAGES` | `build-essential python3 unzip zip xz-utils wget jq openssh-client` | Developer tools baked into the image, space-separated. `none` installs nothing. |
 | `PASEO_PASSWORD` | required | Password for the daemon API and WebSocket. Generate one with `openssl rand -base64 24`. |
 | `PASEO_HOSTNAMES` | empty | DNS names allowed to reach the daemon, comma-separated; `.example.com` allows a whole suffix. IPs and `localhost` are always allowed. |

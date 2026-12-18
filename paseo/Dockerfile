@@ -16,9 +16,9 @@ RUN if [ "$DEV_PACKAGES" != none ]; then \
       && rm -rf /var/lib/apt/lists/*; \
     fi
 
-# Agent CLIs as global npm packages, space-separated; empty installs none.
+# Agent CLIs as global npm packages, space-separated; "none" installs none.
 ARG PASEO_AGENT_PACKAGES="@anthropic-ai/claude-code @openai/codex opencode-ai"
-RUN if [ -n "$PASEO_AGENT_PACKAGES" ]; then \
+RUN if [ "$PASEO_AGENT_PACKAGES" != none ]; then \
       npm install -g $PASEO_AGENT_PACKAGES && npm cache clean --force; \
     fi
 
