@@ -72,9 +72,11 @@ domains, IPs, accounts, emails, tokens and paths.
 
 ## Security
 
-- No container mounts the host's Docker socket. A service that needs the
-  Docker API reaches it through `dockerproxy`
-  (`tecnativa/docker-socket-proxy`) with only read calls enabled.
+- No container mounts the host's Docker or containerd socket, except a proxy
+  that allows only read calls. A service that needs the Docker API reaches it
+  through `dockerproxy` (`tecnativa/docker-socket-proxy`); one that needs the
+  containerd API reaches it through `containerdproxy` (Envoy with an RBAC
+  filter that allows only the gRPC methods it names).
 - No `privileged: true` unless the service cannot work without it, and its
   README says why.
 
@@ -82,8 +84,11 @@ domains, IPs, accounts, emails, tokens and paths.
 
 A service someone works inside (an editor, a coding agent, a desktop) gets
 `<service>-home` for the user's home and `<service>-workspace` mounted at
-`/workspace`, owned by the container user. It installs only what it needs to
-run, plus a shell and git; users install other tools into the home volume.
+`/workspace`, owned by the container user. It installs what it needs to run,
+a shell and git, plus common developer tools from a `DEV_PACKAGES` build arg
+(`<NAME>_DEV_PACKAGES` in compose, `none` installs nothing): a C toolchain,
+`python3`, archive tools, `wget`, `jq` and an SSH client, so native builds
+work out of the box. Users install other tools into the home volume.
 
 ## Comments and READMEs
 

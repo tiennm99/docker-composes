@@ -47,8 +47,9 @@ there.
 - Every container has `restart: unless-stopped` and a memory cap from a
   `<NAME>_MEM_LIMIT` variable.
 - Data lives in named volumes.
-- Only a `dockerproxy` container mounts the Docker socket, and it allows
-  read calls only; services that need the Docker API go through it.
+- Only a proxy container mounts the Docker or containerd socket, and it
+  allows read calls only: `dockerproxy` for the Docker API, `containerdproxy`
+  for the containerd API. Services that need either go through it.
 
 ## Services
 
