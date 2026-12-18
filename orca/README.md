@@ -41,6 +41,7 @@ variables from `.env.example`, and add an HTTPS domain for `orca` on port
 
 | Variable | Default | Notes |
 | --- | --- | --- |
+| `ORCA_DEV_PACKAGES` | `build-essential python3 unzip zip xz-utils wget jq openssh-client` | Developer tools baked into the image, space-separated. `none` installs nothing. |
 | `ORCA_PAIRING_ADDRESS` | empty | Address clients dial, as `wss://<domain>` behind a proxy. Empty advertises the container's own address. |
 | `TZ` | `UTC` | Timezone for the shell, logs and commit times. |
 | `ORCA_MEM_LIMIT` | `8g` | Memory cap of `orca`, swap included; agents, terminals and builds run inside it. |
@@ -87,6 +88,11 @@ variables from `.env.example`, and add an HTTPS domain for `orca` on port
   terminals and agents leave behind.
 - Only Latin and emoji fonts are installed. For CJK pages in browser panes,
   add `fonts-noto-cjk` to the `Dockerfile`.
+- **Developer tools.** The image bundles `build-essential`, `python3`,
+  `unzip`, `zip`, `xz-utils`, `wget`, `jq`, `openssh-client`, so installs that
+  compile native code or unpack archives work out of the box. If you do not
+  need them, set `ORCA_DEV_PACKAGES` to `none` (or to only the packages you
+  want) and rebuild for a smaller image.
 
 ## Installing tools
 

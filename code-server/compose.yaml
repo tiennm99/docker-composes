@@ -1,6 +1,9 @@
 services:
   code-server:
-    build: .
+    build:
+      context: .
+      args:
+        DEV_PACKAGES: ${CODE_SERVER_DEV_PACKAGES:-build-essential python3 unzip zip xz-utils wget jq openssh-client}
     restart: unless-stopped
     environment:
       PASSWORD: ${CODE_SERVER_PASSWORD:?set CODE_SERVER_PASSWORD in .env}

@@ -41,6 +41,7 @@ variables from `.env.example`, and add a domain for `opencode` on port 4096.
 | Variable | Default | Notes |
 | --- | --- | --- |
 | `OPENCODE_VERSION` | `2.6.3` | Release of the upstream image to build on. |
+| `OPENCODE_DEV_PACKAGES` | `build-base python3 unzip zip xz wget jq` | Developer tools baked into the image, space-separated. `none` installs nothing. |
 | `OPENCODE_PASSWORD` | required | Web UI and API password; the user name is always `opencode`. Generate one with `openssl rand -base64 24`. |
 | `TZ` | `UTC` | Time zone of the agent's commands, such as `Europe/Berlin`. |
 | `OPENCODE_MEM_LIMIT` | `4g` | Memory cap of `opencode`, swap included. |
@@ -78,3 +79,8 @@ A provider API key (such as `ANTHROPIC_API_KEY`) can be added under
 - `--hostname 0.0.0.0 --port 4096` makes the server reachable from outside
   the container; by default it listens on loopback only. If the web UI is
   loaded from another origin, add `--cors <origin>` to `command:`.
+- **Developer tools.** The image bundles `build-base`, `python3`, `unzip`,
+  `zip`, `xz`, `wget`, `jq`, so installs that compile native code or unpack
+  archives work out of the box. If you do not need them, set
+  `OPENCODE_DEV_PACKAGES` to `none` (or to only the packages you want) and
+  rebuild for a smaller image.

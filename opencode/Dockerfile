@@ -11,6 +11,12 @@ RUN apk add --no-cache \
       openssh-client \
       tzdata
 
+# Common developer tools, space-separated; "none" installs nothing.
+ARG DEV_PACKAGES="build-base python3 unzip zip xz wget jq"
+RUN if [ "$DEV_PACKAGES" != none ]; then \
+      apk add --no-cache $DEV_PACKAGES; \
+    fi
+
 # The container user (root, as upstream) owns the workspace volume.
 RUN mkdir -p /workspace
 

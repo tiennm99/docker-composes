@@ -28,6 +28,7 @@ port 8080.
 
 | Variable | Default | Notes |
 | --- | --- | --- |
+| `CODE_SERVER_DEV_PACKAGES` | `build-essential python3 unzip zip xz-utils wget jq openssh-client` | Developer tools baked into the image, space-separated. `none` installs nothing. |
 | `CODE_SERVER_PASSWORD` | required | Web UI password; `openssl rand -base64 24`. |
 | `TZ` | `UTC` | Timezone for the shell, logs and commit times. |
 | `CODE_SERVER_APP_NAME` | `code-server` | Optional. Name in the title bar and welcome page. |
@@ -52,6 +53,11 @@ port 8080.
 - The `coder` user has passwordless `sudo`: anyone who can sign in is root in
   the container. Serve it over HTTPS only.
 - `latest` moves with every release; upstream publishes no major tag.
+- **Developer tools.** The image bundles `build-essential`, `python3`,
+  `unzip`, `zip`, `xz-utils`, `wget`, `jq`, `openssh-client`, so installs that
+  compile native code or unpack archives work out of the box. If you do not
+  need them, set `CODE_SERVER_DEV_PACKAGES` to `none` (or to only the packages
+  you want) and rebuild for a smaller image.
 
 ## Installing tools
 

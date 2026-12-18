@@ -6,6 +6,14 @@ RUN apt-get update \
     bash git openssh-client ca-certificates curl tzdata less sqlite3 \
   && rm -rf /var/lib/apt/lists/*
 
+# Common developer tools, space-separated; "none" installs nothing.
+ARG DEV_PACKAGES="build-essential python3 unzip zip xz-utils wget jq openssh-client"
+RUN if [ "$DEV_PACKAGES" != none ]; then \
+      apt-get update \
+      && apt-get install -y --no-install-recommends $DEV_PACKAGES \
+      && rm -rf /var/lib/apt/lists/*; \
+    fi
+
 # Zellij's release binary for the build machine's architecture.
 ARG ZELLIJ_VERSION=latest
 RUN case "$ZELLIJ_VERSION" in \

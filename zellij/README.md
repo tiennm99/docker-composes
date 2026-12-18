@@ -28,6 +28,7 @@ variables from `.env.example`, and add a domain for `zellij` on port 8082.
 
 | Variable | Default | Notes |
 | --- | --- | --- |
+| `ZELLIJ_DEV_PACKAGES` | `build-essential python3 unzip zip xz-utils wget jq openssh-client` | Developer tools baked into the image, space-separated. `none` installs nothing. |
 | `ZELLIJ_TOKEN` | required | Web login token. Generate one with `openssl rand -base64 24`. |
 | `TZ` | `UTC` | Time zone of the shells, such as `Europe/Berlin`. |
 | `ZELLIJ_MEM_LIMIT` | `2g` | Memory cap of `zellij`, swap included. |
@@ -65,3 +66,8 @@ variables from `.env.example`, and add a domain for `zellij` on port 8082.
 - Zellij has no rate limiting, so keep the token long and random.
 - Running sessions end when the container restarts; Zellij can resurrect
   their layout.
+- **Developer tools.** The image bundles `build-essential`, `python3`,
+  `unzip`, `zip`, `xz-utils`, `wget`, `jq`, `openssh-client`, so installs that
+  compile native code or unpack archives work out of the box. If you do not
+  need them, set `ZELLIJ_DEV_PACKAGES` to `none` (or to only the packages you
+  want) and rebuild for a smaller image.

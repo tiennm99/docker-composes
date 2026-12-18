@@ -1,6 +1,9 @@
 services:
   orca:
-    build: .
+    build:
+      context: .
+      args:
+        DEV_PACKAGES: ${ORCA_DEV_PACKAGES:-build-essential python3 unzip zip xz-utils wget jq openssh-client}
     restart: unless-stopped
     hostname: orca
     init: true

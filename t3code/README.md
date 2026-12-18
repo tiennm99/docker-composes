@@ -39,6 +39,7 @@ variables from `.env.example`, and add an HTTPS domain for `t3code` on port
 
 | Variable | Default | Notes |
 | --- | --- | --- |
+| `T3CODE_DEV_PACKAGES` | `build-essential python3 unzip zip xz-utils wget jq openssh-client` | Developer tools baked into the image, space-separated. `none` installs nothing. |
 | `TZ` | `UTC` | Timezone for the shell, logs and commit times. |
 | `T3CODE_TELEMETRY_ENABLED` | `true` | Optional. `false` stops product usage events and relay traces. |
 | `T3CODE_MEM_LIMIT` | `4g` | Memory cap of `t3code`, swap included; agents and builds run inside it. |
@@ -72,6 +73,11 @@ variables from `.env.example`, and add an HTTPS domain for `t3code` on port
   `shm_size: 256m` leaves room for a browser installed into home.
 - T3's browser tabs and HTML previews need an AppArmor profile on the host,
   so they do not start in this container; the rest of the app works.
+- **Developer tools.** The image bundles `build-essential`, `python3`,
+  `unzip`, `zip`, `xz-utils`, `wget`, `jq`, `openssh-client`, so installs that
+  compile native code or unpack archives work out of the box. If you do not
+  need them, set `T3CODE_DEV_PACKAGES` to `none` (or to only the packages you
+  want) and rebuild for a smaller image.
 
 ## Installing tools
 

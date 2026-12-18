@@ -4,6 +4,7 @@ services:
       context: .
       args:
         PASEO_AGENT_PACKAGES: ${PASEO_AGENT_PACKAGES-@anthropic-ai/claude-code @openai/codex opencode-ai}
+        DEV_PACKAGES: ${PASEO_DEV_PACKAGES:-build-essential python3 unzip zip xz-utils wget jq openssh-client}
     restart: unless-stopped
     environment:
       PASEO_PASSWORD: ${PASEO_PASSWORD:?set PASEO_PASSWORD in .env}

@@ -30,6 +30,7 @@ variables from `.env.example`, and add an HTTPS domain for `selkies` on port
 
 | Variable | Default | Notes |
 | --- | --- | --- |
+| `SELKIES_DEV_PACKAGES` | `build-essential python3 unzip zip xz-utils wget jq openssh-client` | Developer tools baked into the image, space-separated. `none` installs nothing. |
 | `SELKIES_PASSWORD` | required | Web login for user `ubuntu`, and that account's password inside the desktop. |
 | `SELKIES_HTTPS` | `true` | `true` serves HTTPS with a self-signed certificate; `false` serves plain HTTP behind a TLS proxy. |
 | `SELKIES_TZ` | `UTC` | Desktop timezone. |
@@ -64,3 +65,8 @@ variables from `.env.example`, and add an HTTPS domain for `selkies` on port
 - No GPU is passed in, so encoding runs on the CPU.
 - `latest-ubuntu26.04` is upstream's moving tag for the newest release on
   Ubuntu 26.04; upstream publishes no tag without a distribution suffix.
+- **Developer tools.** The image bundles `build-essential`, `python3`,
+  `unzip`, `zip`, `xz-utils`, `wget`, `jq`, `openssh-client`, so installs that
+  compile native code or unpack archives work out of the box. If you do not
+  need them, set `SELKIES_DEV_PACKAGES` to `none` (or to only the packages you
+  want) and rebuild for a smaller image.

@@ -1,6 +1,9 @@
 services:
   t3code:
-    build: .
+    build:
+      context: .
+      args:
+        DEV_PACKAGES: ${T3CODE_DEV_PACKAGES:-build-essential python3 unzip zip xz-utils wget jq openssh-client}
     restart: unless-stopped
     hostname: t3code
     init: true

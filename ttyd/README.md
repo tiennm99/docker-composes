@@ -31,6 +31,7 @@ variables from `.env.example`, and add a domain for `ttyd` on port 7681.
 
 | Variable | Default | Notes |
 | --- | --- | --- |
+| `TTYD_DEV_PACKAGES` | `build-essential python3 unzip zip xz-utils wget jq openssh-client` | Developer tools baked into the image, space-separated. `none` installs nothing. |
 | `TTYD_PASSWORD` | required | Web login password. Generate one with `openssl rand -base64 24`. |
 | `TTYD_USERNAME` | `ubuntu` | Web login user name. |
 | `TZ` | `UTC` | Time zone of the shells, such as `Europe/Berlin`. |
@@ -61,3 +62,8 @@ variables from `.env.example`, and add a domain for `ttyd` on port 7681.
   page.
 - tmux sessions end when the container restarts. Create `~/.tmux.conf` for
   your own settings, such as `set -g mouse on`.
+- **Developer tools.** The image bundles `build-essential`, `python3`,
+  `unzip`, `zip`, `xz-utils`, `wget`, `jq`, `openssh-client`, so installs that
+  compile native code or unpack archives work out of the box. If you do not
+  need them, set `TTYD_DEV_PACKAGES` to `none` (or to only the packages you
+  want) and rebuild for a smaller image.

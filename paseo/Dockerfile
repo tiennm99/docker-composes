@@ -8,6 +8,14 @@ RUN apt-get update \
   && apt-get install -y --no-install-recommends tzdata \
   && rm -rf /var/lib/apt/lists/*
 
+# Common developer tools, space-separated; "none" installs nothing.
+ARG DEV_PACKAGES="build-essential python3 unzip zip xz-utils wget jq openssh-client"
+RUN if [ "$DEV_PACKAGES" != none ]; then \
+      apt-get update \
+      && apt-get install -y --no-install-recommends $DEV_PACKAGES \
+      && rm -rf /var/lib/apt/lists/*; \
+    fi
+
 # Agent CLIs as global npm packages, space-separated; empty installs none.
 ARG PASEO_AGENT_PACKAGES="@anthropic-ai/claude-code @openai/codex opencode-ai"
 RUN if [ -n "$PASEO_AGENT_PACKAGES" ]; then \

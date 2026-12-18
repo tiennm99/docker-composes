@@ -4,6 +4,7 @@ services:
       context: .
       args:
         OPENCODE_VERSION: ${OPENCODE_VERSION:-2.6.3}
+        DEV_PACKAGES: ${OPENCODE_DEV_PACKAGES:-build-base python3 unzip zip xz wget jq}
     restart: unless-stopped
     init: true
     command: ["serve", "--hostname", "0.0.0.0", "--port", "4096"]
