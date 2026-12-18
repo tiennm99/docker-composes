@@ -3,6 +3,13 @@
 [Couchbase Server](https://www.couchbase.com/) Community Edition, a
 document database with SQL++ queries, as a single node.
 
+> [!WARNING]
+> Until you finish **Setup New Cluster**, the web console has no
+> administrator, and whoever opens it first can create one and take the
+> node. The override publishes every port on every interface. Finish setup
+> right after the first start, before the port or a domain is reachable from
+> outside, or bind the ports to `127.0.0.1`.
+
 ## Run with Docker
 
 ```sh
@@ -11,9 +18,8 @@ docker compose up -d
 ```
 
 Open `http://localhost:8091` and choose **Setup New Cluster** to create the
-administrator account, then create a bucket. Until that is done, whoever opens the page first can claim it, so do it right after the first start, before the port or a domain is reachable from outside. The override
-publishes every port on all interfaces; to keep them local, prefix each with
-`127.0.0.1:` in `compose.override.yaml`. Applications connect with
+administrator account, then create a bucket. To keep the ports local, prefix
+each with `127.0.0.1:` in `compose.override.yaml`. Applications connect with
 `couchbase://localhost`.
 
 ## Coolify

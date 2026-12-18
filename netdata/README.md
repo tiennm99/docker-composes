@@ -3,6 +3,12 @@
 [Netdata](https://www.netdata.cloud/), a real-time monitoring agent for the
 host it runs on and its containers.
 
+> [!WARNING]
+> The dashboard has no login, and it shows the host's processes, logs and
+> files to anyone who can reach it. The override publishes it on every
+> interface, so on a host reachable from outside, bind it to `127.0.0.1`,
+> keep it behind a firewall, or put an access policy in front of its domain.
+
 ## Run with Docker
 
 ```sh
@@ -10,10 +16,8 @@ cp .env.example .env
 docker compose up -d
 ```
 
-Open `http://localhost:19999`. The dashboard has no login and shows host
-processes, logs and files, and the override publishes it on all interfaces:
-keep the port behind a firewall, or change it to `127.0.0.1:19999:19999` in
-`compose.override.yaml`. To connect the agent to Netdata Cloud,
+Open `http://localhost:19999`. To keep it local, change the port to
+`127.0.0.1:19999:19999` in `compose.override.yaml`. To connect the agent to Netdata Cloud,
 uncomment the `NETDATA_CLAIM_*` lines in `compose.yaml` and set them;
 without them it runs standalone.
 
