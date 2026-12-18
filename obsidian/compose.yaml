@@ -1,0 +1,33 @@
+services:
+  obsidian:
+    image: lscr.io/linuxserver/obsidian:latest
+    restart: unless-stopped
+    shm_size: 1gb
+    environment:
+      PASSWORD: ${OBSIDIAN_PASSWORD:?set OBSIDIAN_PASSWORD in .env}
+      CUSTOM_USER: ${OBSIDIAN_USER:-abc}
+      PUID: ${OBSIDIAN_PUID:-1000}
+      PGID: ${OBSIDIAN_PGID:-1000}
+      TZ: ${OBSIDIAN_TZ:-UTC}
+      # TITLE: ${OBSIDIAN_TITLE:-Obsidian}
+      # LC_ALL: ${OBSIDIAN_LC_ALL:-en_US.UTF-8}
+    mem_limit: ${OBSIDIAN_MEM_LIMIT:-2g}
+    memswap_limit: ${OBSIDIAN_MEM_LIMIT:-2g}
+    configs:
+      - source: workspace-init
+        target: /custom-cont-init.d/workspace
+        mode: 0555
+    volumes:
+      - obsidian-home:/config
+      - obsidian-workspace:/workspace
+
+volumes:
+  obsidian-home:
+  obsidian-workspace:
+
+configs:
+  workspace-init:
+    content: |
+      #!/bin/bash
+      # Give /workspace to the desktop user.
+      chown abc:abc /workspace

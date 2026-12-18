@@ -1,0 +1,100 @@
+services:
+  # Writes Guacamole's PostgreSQL schema, and the script that sets the
+  # guacadmin password, for db to run on first start.
+  init:
+    image: guacamole/guacamole:1.6.0
+    restart: "no"
+    user: root
+    command: ["sh", "-c", "/opt/guacamole/bin/initdb.sh --postgresql > /initdb/initdb.sql && cp /set-admin-password.sh /initdb/"]
+    mem_limit: ${GUACAMOLE_INIT_MEM_LIMIT:-512m}
+    memswap_limit: ${GUACAMOLE_INIT_MEM_LIMIT:-512m}
+    configs:
+      - source: set-admin-password
+        target: /set-admin-password.sh
+    volumes:
+      - db-init:/initdb
+
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      GUACAMOLE_ADMIN_PASSWORD: ${GUACAMOLE_ADMIN_PASSWORD:?set GUACAMOLE_ADMIN_PASSWORD in .env}
+      POSTGRES_USER: guacamole
+      POSTGRES_DB: guacamole
+    mem_limit: ${GUACAMOLE_DB_MEM_LIMIT:-1g}
+    memswap_limit: ${GUACAMOLE_DB_MEM_LIMIT:-1g}
+    volumes:
+      - db-init:/docker-entrypoint-initdb.d:ro
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U guacamole -d guacamole"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  guacd:
+    image: guacamole/guacd:1.6.0
+    restart: unless-stopped
+    # Lets connections reach the Docker host as host.docker.internal.
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    mem_limit: ${GUACAMOLE_GUACD_MEM_LIMIT:-1g}
+    memswap_limit: ${GUACAMOLE_GUACD_MEM_LIMIT:-1g}
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 4822 || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+      start_interval: 2s
+
+  guacamole:
+    image: guacamole/guacamole:1.6.0
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      guacd:
+        condition: service_healthy
+    environment:
+      POSTGRESQL_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRESQL_ENABLED: "true"
+      POSTGRESQL_HOSTNAME: db
+      POSTGRESQL_DATABASE: guacamole
+      POSTGRESQL_USERNAME: guacamole
+      GUACD_HOSTNAME: guacd
+      WEBAPP_CONTEXT: ${GUACAMOLE_WEBAPP_CONTEXT:-ROOT}
+    mem_limit: ${GUACAMOLE_MEM_LIMIT:-1g}
+    memswap_limit: ${GUACAMOLE_MEM_LIMIT:-1g}
+    healthcheck:
+      test: ["CMD", "curl", "-sS", "-o", "/dev/null", "http://localhost:8080/"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+configs:
+  # Replaces the schema's default guacadmin password with
+  # GUACAMOLE_ADMIN_PASSWORD, hashed the way Guacamole stores it.
+  set-admin-password:
+    content: |
+      #!/bin/sh
+      set -e
+      psql -v ON_ERROR_STOP=1 -v pw="$$GUACAMOLE_ADMIN_PASSWORD" \
+        --username "$$POSTGRES_USER" --dbname "$$POSTGRES_DB" <<'SQL'
+      UPDATE guacamole_user u
+      SET password_salt = s.salt,
+          password_hash = sha256(convert_to(:'pw' || upper(encode(s.salt, 'hex')), 'UTF8')),
+          password_date = now()
+      FROM (SELECT decode(md5(random()::text) || md5(random()::text), 'hex') AS salt) s,
+           guacamole_entity e
+      WHERE u.entity_id = e.entity_id AND e.name = 'guacadmin' AND e.type = 'USER';
+      SQL
+
+volumes:
+  db-init:
+  db-data:

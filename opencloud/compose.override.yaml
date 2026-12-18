@@ -1,0 +1,4 @@
+services:
+  opencloud:
+    ports:
+      - "${OPENCLOUD_PORT:-9200}:9200"

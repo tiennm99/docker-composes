@@ -1,0 +1,4 @@
+services:
+  guacamole:
+    ports:
+      - "${GUACAMOLE_PORT:-8080}:8080"

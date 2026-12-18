@@ -1,0 +1,41 @@
+services:
+  gitlab:
+    image: gitlab/gitlab-ce:latest
+    restart: unless-stopped
+    environment:
+      # Omnibus settings, evaluated as Ruby on every start.
+      GITLAB_OMNIBUS_CONFIG: |
+        external_url '${GITLAB_EXTERNAL_URL:-http://localhost:8080}'
+        nginx['listen_port'] = 80
+        nginx['listen_https'] = false
+        letsencrypt['enable'] = false
+        gitlab_rails['gitlab_shell_ssh_port'] = ${GITLAB_SSH_PORT:-2222}
+        gitlab_rails['time_zone'] = ENV['TZ']
+        unless ENV['GITLAB_SMTP_ADDRESS'].to_s.empty?
+          gitlab_rails['smtp_enable'] = true
+          gitlab_rails['smtp_address'] = ENV['GITLAB_SMTP_ADDRESS']
+          gitlab_rails['smtp_port'] = (ENV['GITLAB_SMTP_PORT'] || 587).to_i
+          gitlab_rails['smtp_tls'] = gitlab_rails['smtp_port'] == 465
+          gitlab_rails['smtp_user_name'] = ENV['GITLAB_SMTP_USER_NAME']
+          gitlab_rails['smtp_password'] = ENV['GITLAB_SMTP_PASSWORD']
+          gitlab_rails['smtp_authentication'] = 'login'
+          gitlab_rails['gitlab_email_from'] = ENV['GITLAB_EMAIL_FROM']
+        end
+      TZ: ${TZ:-UTC}
+      # GITLAB_SMTP_ADDRESS: ${GITLAB_SMTP_ADDRESS:-}
+      # GITLAB_SMTP_PORT: ${GITLAB_SMTP_PORT:-587}
+      # GITLAB_SMTP_USER_NAME: ${GITLAB_SMTP_USER_NAME:-}
+      # GITLAB_SMTP_PASSWORD: ${GITLAB_SMTP_PASSWORD:-}
+      # GITLAB_EMAIL_FROM: ${GITLAB_EMAIL_FROM:-gitlab@example.com}
+    mem_limit: ${GITLAB_MEM_LIMIT:-12g}
+    memswap_limit: ${GITLAB_MEM_LIMIT:-12g}
+    shm_size: 256m
+    volumes:
+      - gitlab-config:/etc/gitlab
+      - gitlab-logs:/var/log/gitlab
+      - gitlab-data:/var/opt/gitlab
+
+volumes:
+  gitlab-config:
+  gitlab-logs:
+  gitlab-data:

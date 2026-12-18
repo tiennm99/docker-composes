@@ -1,0 +1,285 @@
+services:
+  alloy:
+    image: grafana/alloy:latest
+    restart: unless-stopped
+    # Host networking, so network metrics describe the host, not the container.
+    network_mode: host
+    depends_on:
+      - dockerproxy
+    environment:
+      ALLOY_PROMETHEUS_URL: ${ALLOY_PROMETHEUS_URL:?set ALLOY_PROMETHEUS_URL in .env}
+      ALLOY_PROMETHEUS_USERNAME: ${ALLOY_PROMETHEUS_USERNAME:?set ALLOY_PROMETHEUS_USERNAME in .env}
+      ALLOY_PROMETHEUS_PASSWORD: ${ALLOY_PROMETHEUS_PASSWORD:?set ALLOY_PROMETHEUS_PASSWORD in .env}
+      ALLOY_LOKI_URL: ${ALLOY_LOKI_URL:?set ALLOY_LOKI_URL in .env}
+      ALLOY_LOKI_USERNAME: ${ALLOY_LOKI_USERNAME:?set ALLOY_LOKI_USERNAME in .env}
+      ALLOY_LOKI_PASSWORD: ${ALLOY_LOKI_PASSWORD:?set ALLOY_LOKI_PASSWORD in .env}
+      # ALLOY_INSTANCE: ${ALLOY_INSTANCE:-}
+    command:
+      - run
+      - --server.http.listen-addr=127.0.0.1:${ALLOY_HTTP_PORT:-12345}
+      - --storage.path=/var/lib/alloy/data
+      - /etc/alloy/config.alloy
+    mem_limit: ${ALLOY_MEM_LIMIT:-2g}
+    memswap_limit: ${ALLOY_MEM_LIMIT:-2g}
+    volumes:
+      - alloy-data:/var/lib/alloy/data
+      - /proc:/rootproc:ro
+      - /sys:/sys:ro
+      - /:/rootfs:ro
+      - /dev/disk/:/dev/disk:ro
+      - /run/udev:/run/udev:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+      - /var/log:/var/log:ro
+      - /etc/machine-id:/etc/machine-id:ro
+    configs:
+      - source: alloy_config
+        target: /etc/alloy/config.alloy
+
+  # Read-only Docker API for Alloy, on the host's loopback only.
+  dockerproxy:
+    image: tecnativa/docker-socket-proxy:latest
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      BIND_CONFIG: 127.0.0.1:${ALLOY_DOCKERPROXY_PORT:-2375}
+      CONTAINERS: 1
+      NETWORKS: 1
+      IMAGES: 1
+      INFO: 1
+      VERSION: 1
+      EVENTS: 1
+      LOG_LEVEL: warning
+    mem_limit: ${ALLOY_DOCKERPROXY_MEM_LIMIT:-64m}
+    memswap_limit: ${ALLOY_DOCKERPROXY_MEM_LIMIT:-64m}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+
+volumes:
+  alloy-data:
+
+configs:
+  alloy_config:
+    content: |
+      prometheus.remote_write "default" {
+        endpoint {
+          url = sys.env("ALLOY_PROMETHEUS_URL")
+
+          basic_auth {
+            username = sys.env("ALLOY_PROMETHEUS_USERNAME")
+            password = sys.env("ALLOY_PROMETHEUS_PASSWORD")
+          }
+        }
+      }
+
+      loki.write "default" {
+        endpoint {
+          url = sys.env("ALLOY_LOKI_URL")
+
+          basic_auth {
+            username = sys.env("ALLOY_LOKI_USERNAME")
+            password = sys.env("ALLOY_LOKI_PASSWORD")
+          }
+        }
+      }
+
+      // Host metrics.
+      prometheus.exporter.unix "node" {
+        set_collectors = ["cpu", "diskstats", "filesystem", "loadavg", "meminfo", "netdev", "netstat", "conntrack", "pressure", "stat", "uname", "os", "vmstat", "hwmon", "timex", "filefd"]
+        rootfs_path    = "/rootfs"
+        procfs_path    = "/rootproc"
+
+        filesystem {
+          fs_types_exclude     = "^(autofs|binfmt_misc|bpf|cgroup2?|configfs|debugfs|devpts|devtmpfs|tmpfs|fusectl|hugetlbfs|iso9660|mqueue|nsfs|overlay|proc|procfs|pstore|rpc_pipefs|securityfs|selinuxfs|squashfs|sysfs|tracefs)$"
+          mount_points_exclude = "^/(dev|proc|run/credentials/.+|sys|var/lib/docker/.+)($|/)"
+          mount_timeout        = "5s"
+        }
+
+        netdev {
+          device_exclude = "^(veth.*|cali.*|[a-f0-9]{15}|br-.*|docker.*|lo)$"
+        }
+      }
+
+      discovery.relabel "node" {
+        targets = prometheus.exporter.unix.node.targets
+
+        rule {
+          target_label = "instance"
+          replacement  = coalesce(sys.env("ALLOY_INSTANCE"), constants.hostname)
+        }
+
+        rule {
+          target_label = "job"
+          replacement  = "integrations/node_exporter"
+        }
+      }
+
+      prometheus.scrape "node" {
+        targets    = discovery.relabel.node.output
+        forward_to = [prometheus.relabel.node.receiver]
+      }
+
+      // Keep only the listed host metrics.
+      prometheus.relabel "node" {
+        forward_to = [prometheus.remote_write.default.receiver]
+
+        rule {
+          source_labels = ["__name__"]
+          regex         = "up|node_uname_info|node_os_info|node_boot_time_seconds|node_cpu_seconds_total|node_load1|node_load5|node_load15|node_memory_MemTotal_bytes|node_memory_MemAvailable_bytes|node_memory_MemFree_bytes|node_memory_Buffers_bytes|node_memory_Cached_bytes|node_memory_SReclaimable_bytes|node_memory_SwapTotal_bytes|node_memory_SwapFree_bytes|node_vmstat_oom_kill|node_vmstat_pgmajfault|node_vmstat_pswpin|node_vmstat_pswpout|node_filesystem_avail_bytes|node_filesystem_size_bytes|node_filesystem_readonly|node_filesystem_files|node_filesystem_files_free|node_filesystem_device_error|node_disk_read_bytes_total|node_disk_written_bytes_total|node_disk_io_time_seconds_total|node_disk_read_time_seconds_total|node_disk_write_time_seconds_total|node_disk_reads_completed_total|node_disk_writes_completed_total|node_network_receive_bytes_total|node_network_transmit_bytes_total|node_network_receive_packets_total|node_network_transmit_packets_total|node_network_receive_errs_total|node_network_transmit_errs_total|node_network_receive_drop_total|node_network_transmit_drop_total|node_netstat_Tcp_RetransSegs|node_netstat_Tcp_OutSegs|node_netstat_TcpExt_ListenDrops|node_nf_conntrack_entries|node_nf_conntrack_entries_limit|node_pressure_cpu_waiting_seconds_total|node_pressure_io_waiting_seconds_total|node_pressure_memory_waiting_seconds_total|node_hwmon_temp_celsius|node_hwmon_temp_max_celsius|node_hwmon_temp_crit_alarm_celsius|node_hwmon_chip_names|node_hwmon_sensor_label|node_timex_sync_status|node_timex_offset_seconds|node_timex_maxerror_seconds|node_filefd_allocated|node_filefd_maximum"
+          action        = "keep"
+        }
+      }
+
+      // Container metrics.
+      prometheus.exporter.cadvisor "docker" {
+        docker_only            = true
+        store_container_labels = false
+        docker_host            = "tcp://127.0.0.1:${ALLOY_DOCKERPROXY_PORT:-2375}"
+      }
+
+      discovery.relabel "docker" {
+        targets = prometheus.exporter.cadvisor.docker.targets
+
+        rule {
+          target_label = "instance"
+          replacement  = coalesce(sys.env("ALLOY_INSTANCE"), constants.hostname)
+        }
+
+        rule {
+          target_label = "job"
+          replacement  = "integrations/docker"
+        }
+      }
+
+      prometheus.scrape "docker" {
+        targets    = discovery.relabel.docker.output
+        forward_to = [prometheus.relabel.docker.receiver]
+      }
+
+      // Keep only the listed container metrics, minus the root cgroup and non-eth interfaces.
+      prometheus.relabel "docker" {
+        forward_to = [prometheus.remote_write.default.receiver]
+
+        rule {
+          source_labels = ["__name__"]
+          regex         = "up|container_cpu_usage_seconds_total|container_memory_working_set_bytes|container_memory_rss|container_spec_memory_limit_bytes|container_last_seen|container_start_time_seconds|container_oom_events_total|container_health_state|container_fs_reads_bytes_total|container_fs_writes_bytes_total|container_network_receive_bytes_total|container_network_transmit_bytes_total"
+          action        = "keep"
+        }
+
+        rule {
+          source_labels = ["__name__", "id"]
+          regex         = "container_.+;/"
+          action        = "drop"
+        }
+
+        rule {
+          source_labels = ["__name__", "interface"]
+          regex         = "container_network_.+;eth[0-9]+|[^;]+;"
+          action        = "keep"
+        }
+      }
+
+      // Container logs.
+      discovery.docker "docker" {
+        host             = "tcp://127.0.0.1:${ALLOY_DOCKERPROXY_PORT:-2375}"
+        refresh_interval = "5s"
+      }
+
+      discovery.relabel "docker_logs" {
+        targets = []
+
+        rule {
+          target_label = "instance"
+          replacement  = coalesce(sys.env("ALLOY_INSTANCE"), constants.hostname)
+        }
+
+        rule {
+          target_label = "job"
+          replacement  = "integrations/docker"
+        }
+
+        rule {
+          source_labels = ["__meta_docker_container_name"]
+          regex         = "/(.*)"
+          target_label  = "container"
+        }
+
+        rule {
+          source_labels = ["__meta_docker_container_log_stream"]
+          target_label  = "stream"
+        }
+      }
+
+      loki.source.docker "docker" {
+        host             = "tcp://127.0.0.1:${ALLOY_DOCKERPROXY_PORT:-2375}"
+        targets          = discovery.docker.docker.targets
+        relabel_rules    = discovery.relabel.docker_logs.rules
+        refresh_interval = "5s"
+        forward_to       = [loki.process.docker_logs.receiver]
+      }
+
+      // Drop lines older than 7 days, which Grafana Cloud Loki rejects.
+      loki.process "docker_logs" {
+        forward_to = [loki.write.default.receiver]
+
+        stage.drop {
+          older_than          = "168h"
+          drop_counter_reason = "too_old"
+        }
+      }
+
+      // Host logs: the systemd journal and files under /var/log.
+      loki.relabel "journal" {
+        forward_to = []
+
+        rule {
+          source_labels = ["__journal__systemd_unit"]
+          target_label  = "unit"
+        }
+
+        rule {
+          source_labels = ["__journal__boot_id"]
+          target_label  = "boot_id"
+        }
+
+        rule {
+          source_labels = ["__journal__transport"]
+          target_label  = "transport"
+        }
+
+        rule {
+          source_labels = ["__journal_priority_keyword"]
+          target_label  = "level"
+        }
+      }
+
+      loki.source.journal "journal" {
+        max_age       = "12h"
+        relabel_rules = loki.relabel.journal.rules
+        forward_to    = [loki.relabel.host_logs.receiver]
+      }
+
+      local.file_match "host_logs" {
+        path_targets = [{
+          __address__ = "localhost",
+          __path__    = "/var/log/{syslog,messages,*.log}",
+        }]
+      }
+
+      loki.source.file "host_logs" {
+        targets    = local.file_match.host_logs.targets
+        forward_to = [loki.relabel.host_logs.receiver]
+      }
+
+      loki.relabel "host_logs" {
+        forward_to = [loki.write.default.receiver]
+
+        rule {
+          target_label = "instance"
+          replacement  = coalesce(sys.env("ALLOY_INSTANCE"), constants.hostname)
+        }
+
+        rule {
+          target_label = "job"
+          replacement  = "integrations/node_exporter"
+        }
+      }

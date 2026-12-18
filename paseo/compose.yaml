@@ -1,0 +1,27 @@
+services:
+  paseo:
+    build:
+      context: .
+      args:
+        PASEO_AGENT_PACKAGES: ${PASEO_AGENT_PACKAGES-@anthropic-ai/claude-code @openai/codex opencode-ai}
+    restart: unless-stopped
+    environment:
+      PASEO_PASSWORD: ${PASEO_PASSWORD:?set PASEO_PASSWORD in .env}
+      PASEO_HOSTNAMES: ${PASEO_HOSTNAMES:-}
+      PASEO_TRUSTED_PROXIES: ${PASEO_TRUSTED_PROXIES:-loopback,uniquelocal}
+      TZ: ${TZ:-UTC}
+    mem_limit: ${PASEO_MEM_LIMIT:-4g}
+    memswap_limit: ${PASEO_MEM_LIMIT:-4g}
+    volumes:
+      - paseo-home:/home/paseo
+      - paseo-workspace:/workspace
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:6767/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+volumes:
+  paseo-home:
+  paseo-workspace:

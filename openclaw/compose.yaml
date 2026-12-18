@@ -1,0 +1,76 @@
+services:
+  openclaw:
+    image: ghcr.io/openclaw/openclaw:latest-browser
+    restart: unless-stopped
+    init: true
+    # Copies the seed config into the state volume when it has none, then runs
+    # the gateway on every interface.
+    command:
+      - sh
+      - -c
+      - >-
+        test -f /home/node/.openclaw/openclaw.json
+        || install -m 600 /etc/openclaw/seed.json /home/node/.openclaw/openclaw.json;
+        exec node dist/index.js gateway --bind lan --port 18789
+    environment:
+      OPENCLAW_GATEWAY_TOKEN: ${OPENCLAW_GATEWAY_TOKEN:?set OPENCLAW_GATEWAY_TOKEN in .env}
+      OPENCLAW_PUBLIC_ORIGIN: ${OPENCLAW_PUBLIC_ORIGIN:-http://localhost:18789}
+      OPENCLAW_TRUSTED_PROXIES: ${OPENCLAW_TRUSTED_PROXIES:-172.16.0.0/12}
+      TZ: ${TZ:-UTC}
+      HOME: /home/node
+      OPENCLAW_HOME: /home/node
+      OPENCLAW_STATE_DIR: /home/node/.openclaw
+      OPENCLAW_CONFIG_DIR: /home/node/.openclaw
+      OPENCLAW_WORKSPACE_DIR: /home/node/.openclaw/workspace
+      OPENCLAW_GATEWAY_PORT: 18789
+      OPENCLAW_NO_RESPAWN: 1
+      NODE_COMPILE_CACHE: /var/tmp/openclaw-compile-cache
+      TERM: xterm-256color
+      # OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      # ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      # OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      # TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      # DISCORD_BOT_TOKEN: ${DISCORD_BOT_TOKEN:-}
+      # SLACK_BOT_TOKEN: ${SLACK_BOT_TOKEN:-}
+      # SLACK_APP_TOKEN: ${SLACK_APP_TOKEN:-}
+    mem_limit: ${OPENCLAW_MEM_LIMIT:-4g}
+    memswap_limit: ${OPENCLAW_MEM_LIMIT:-4g}
+    configs:
+      - source: openclaw-seed
+        target: /etc/openclaw/seed.json
+    volumes:
+      - openclaw-state:/home/node/.openclaw
+      - openclaw-workspace:/home/node/.openclaw/workspace
+      - openclaw-secrets:/home/node/.config/openclaw
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    cap_drop:
+      - NET_RAW
+      - NET_ADMIN
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "node", "dist/docker-healthcheck.js"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+configs:
+  # First-start gateway config; OpenClaw resolves the ${VAR} references at load.
+  openclaw-seed:
+    content: |
+      {
+        "gateway": {
+          "mode": "local",
+          "bind": "lan",
+          "port": 18789,
+          "publicOrigin": "$${OPENCLAW_PUBLIC_ORIGIN}",
+          "trustedProxies": ["$${OPENCLAW_TRUSTED_PROXIES}"]
+        }
+      }
+
+volumes:
+  openclaw-state:
+  openclaw-workspace:
+  openclaw-secrets:

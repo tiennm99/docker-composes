@@ -1,0 +1,41 @@
+services:
+  diun:
+    image: crazymax/diun:4
+    restart: unless-stopped
+    command: serve
+    depends_on:
+      - dockerproxy
+    environment:
+      DIUN_PROVIDERS_DOCKER: "true"
+      DIUN_PROVIDERS_DOCKER_ENDPOINT: tcp://dockerproxy:2375
+      DIUN_PROVIDERS_DOCKER_WATCHBYDEFAULT: ${DIUN_PROVIDERS_DOCKER_WATCHBYDEFAULT:-true}
+      DIUN_DB_PATH: /data/diun.db
+      DIUN_WATCH_SCHEDULE: ${DIUN_WATCH_SCHEDULE:-0 */6 * * *}
+      TZ: ${TZ:-UTC}
+      # Notifier: Telegram shown; any Diun notifier is set the same way.
+      # DIUN_NOTIF_TELEGRAM_TOKEN: ${DIUN_NOTIF_TELEGRAM_TOKEN:-}
+      # DIUN_NOTIF_TELEGRAM_CHATIDS: ${DIUN_NOTIF_TELEGRAM_CHATIDS:-}
+      # DIUN_WATCH_WORKERS: ${DIUN_WATCH_WORKERS:-10}
+      # DIUN_WATCH_JITTER: ${DIUN_WATCH_JITTER:-30s}
+      # LOG_LEVEL: ${LOG_LEVEL:-info}
+    mem_limit: ${DIUN_MEM_LIMIT:-256m}
+    memswap_limit: ${DIUN_MEM_LIMIT:-256m}
+    volumes:
+      - diun-data:/data
+
+  # Read-only slice of the Docker API: containers and images, no POST.
+  dockerproxy:
+    image: tecnativa/docker-socket-proxy:latest
+    restart: unless-stopped
+    environment:
+      CONTAINERS: 1
+      IMAGES: 1
+    mem_limit: ${DIUN_DOCKERPROXY_MEM_LIMIT:-128m}
+    memswap_limit: ${DIUN_DOCKERPROXY_MEM_LIMIT:-128m}
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+
+volumes:
+  diun-data:

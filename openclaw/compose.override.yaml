@@ -1,0 +1,4 @@
+services:
+  openclaw:
+    ports:
+      - "${OPENCLAW_HTTP_PORT:-18789}:18789"

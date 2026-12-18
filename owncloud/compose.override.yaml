@@ -1,0 +1,4 @@
+services:
+  owncloud:
+    ports:
+      - "${OWNCLOUD_PORT:-8080}:8080"

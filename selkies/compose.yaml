@@ -1,0 +1,19 @@
+services:
+  selkies:
+    build: .
+    restart: unless-stopped
+    shm_size: 2gb
+    environment:
+      PASSWD: ${SELKIES_PASSWORD:?set SELKIES_PASSWORD in .env}
+      SELKIES_ENABLE_HTTPS: ${SELKIES_HTTPS:-true}
+      TZ: ${SELKIES_TZ:-UTC}
+      # SELKIES_WAYLAND: ${SELKIES_WAYLAND:-false}
+    mem_limit: ${SELKIES_MEM_LIMIT:-4g}
+    memswap_limit: ${SELKIES_MEM_LIMIT:-4g}
+    volumes:
+      - selkies-home:/home/ubuntu
+      - selkies-workspace:/workspace
+
+volumes:
+  selkies-home:
+  selkies-workspace:

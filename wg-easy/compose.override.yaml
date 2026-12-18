@@ -1,0 +1,5 @@
+services:
+  wg-easy:
+    ports:
+      - "${WG_EASY_UI_PORT:-51821}:51821"
+      - "${WG_EASY_WG_PORT:-51820}:51820/udp"

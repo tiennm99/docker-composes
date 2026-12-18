@@ -1,0 +1,4 @@
+services:
+  paseo:
+    ports:
+      - "${PASEO_PORT:-6767}:6767"

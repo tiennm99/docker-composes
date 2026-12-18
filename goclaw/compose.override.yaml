@@ -1,0 +1,4 @@
+services:
+  goclaw:
+    ports:
+      - "${GOCLAW_HTTP_PORT:-18790}:18790"

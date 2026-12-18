@@ -1,0 +1,4 @@
+services:
+  ttyd:
+    ports:
+      - "${TTYD_PORT:-7681}:7681"

@@ -1,0 +1,5 @@
+services:
+  gitlab:
+    ports:
+      - "${GITLAB_HTTP_PORT:-8080}:80"
+      - "${GITLAB_SSH_PORT:-2222}:22"

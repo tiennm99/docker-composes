@@ -1,0 +1,4 @@
+services:
+  opencode:
+    ports:
+      - "${OPENCODE_PORT:-4096}:4096"

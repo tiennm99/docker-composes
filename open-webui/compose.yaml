@@ -1,0 +1,26 @@
+services:
+  open-webui:
+    image: ghcr.io/open-webui/open-webui:latest
+    restart: unless-stopped
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    environment:
+      WEBUI_SECRET_KEY: ${WEBUI_SECRET_KEY:?set WEBUI_SECRET_KEY in .env}
+      # WEBUI_URL: ${WEBUI_URL:-https://chat.example.com}
+      # OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://ollama:11434}
+      # OPENAI_API_BASE_URL: ${OPENAI_API_BASE_URL:-https://api.openai.com/v1}
+      # OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      # ENABLE_SIGNUP: ${ENABLE_SIGNUP:-true}
+    mem_limit: ${OPEN_WEBUI_MEM_LIMIT:-4g}
+    memswap_limit: ${OPEN_WEBUI_MEM_LIMIT:-4g}
+    volumes:
+      - open-webui-data:/app/backend/data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 2m
+
+volumes:
+  open-webui-data:

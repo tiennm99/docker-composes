@@ -1,0 +1,5 @@
+services:
+  obsidian:
+    ports:
+      - "${OBSIDIAN_HTTP_PORT:-3000}:3000"
+      - "${OBSIDIAN_HTTPS_PORT:-3001}:3001"

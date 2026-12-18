@@ -1,0 +1,86 @@
+services:
+  qbittorrent:
+    image: lscr.io/linuxserver/qbittorrent:latest
+    restart: unless-stopped
+    environment:
+      WEBUI_USERNAME: ${QBITTORRENT_WEBUI_USERNAME:-admin}
+      WEBUI_PASSWORD: ${QBITTORRENT_WEBUI_PASSWORD:?set QBITTORRENT_WEBUI_PASSWORD in .env}
+      PUID: ${QBITTORRENT_PUID:-1000}
+      PGID: ${QBITTORRENT_PGID:-1000}
+      WEBUI_PORT: ${QBITTORRENT_WEBUI_PORT:-8080}
+      TORRENTING_PORT: ${QBITTORRENT_TORRENTING_PORT:-6881}
+      TZ: ${TZ:-UTC}
+      # Installs the VueTorrent web UI on every start.
+      DOCKER_MODS: ghcr.io/vuetorrent/vuetorrent-lsio-mod:latest
+    mem_limit: ${QBITTORRENT_MEM_LIMIT:-2g}
+    memswap_limit: ${QBITTORRENT_MEM_LIMIT:-2g}
+    volumes:
+      - qbittorrent-config:/config
+      - qbittorrent-downloads:/downloads
+    configs:
+      - source: webui_login
+        target: /custom-cont-init.d/webui-login.sh
+        mode: 0755
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS -o /dev/null http://localhost:$${WEBUI_PORT}/"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+
+volumes:
+  qbittorrent-config:
+  qbittorrent-downloads:
+
+configs:
+  webui_login:
+    content: |
+      #!/usr/bin/with-contenv bash
+      # Writes the web UI login from WEBUI_USERNAME and WEBUI_PASSWORD into qBittorrent's config.
+      set -euo pipefail
+
+      python3 - <<'EOF'
+      import base64
+      import hashlib
+      import os
+
+      conf = "/config/qBittorrent/qBittorrent.conf"
+      salt = os.urandom(16)
+      key = hashlib.pbkdf2_hmac("sha512", os.environ["WEBUI_PASSWORD"].encode(), salt, 100000)
+      values = {
+          "Username": os.environ["WEBUI_USERNAME"],
+          "Password_PBKDF2": "@ByteArray({}:{})".format(
+              base64.b64encode(salt).decode(), base64.b64encode(key).decode()
+          ),
+      }
+
+
+      def section_bounds(lines, name):
+          start = lines.index(name) + 1
+          end = next((i for i in range(start, len(lines)) if lines[i].startswith("[")), len(lines))
+          return start, end
+
+
+      with open(conf) as f:
+          lines = f.read().splitlines()
+
+      # Drop the older [Preferences] copies, which qBittorrent would migrate over [WebUI].
+      if "[Preferences]" in lines:
+          start, end = section_bounds(lines, "[Preferences]")
+          legacy = {"WebUI\\" + k for k in values}
+          lines[start:end] = [l for l in lines[start:end] if l.split("=", 1)[0] not in legacy]
+
+      if "[WebUI]" not in lines:
+          lines += ["", "[WebUI]"]
+      start, end = section_bounds(lines, "[WebUI]")
+      section = [l for l in lines[start:end] if l.split("=", 1)[0] not in values]
+      while section and not section[-1]:
+          section.pop()
+      section += ["{}={}".format(k, v) for k, v in values.items()]
+      if end < len(lines):
+          section.append("")
+      lines[start:end] = section
+
+      with open(conf, "w") as f:
+          f.write("\n".join(lines) + "\n")
+      EOF

@@ -1,0 +1,86 @@
+services:
+  nextcloud:
+    image: nextcloud:35-apache
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      cache:
+        condition: service_healthy
+    environment:
+      NEXTCLOUD_ADMIN_PASSWORD: ${NEXTCLOUD_ADMIN_PASSWORD:?set NEXTCLOUD_ADMIN_PASSWORD in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      NEXTCLOUD_ADMIN_USER: ${NEXTCLOUD_ADMIN_USER:-admin}
+      NEXTCLOUD_TRUSTED_DOMAINS: ${NEXTCLOUD_TRUSTED_DOMAINS:-localhost}
+      POSTGRES_HOST: db
+      POSTGRES_DB: nextcloud
+      POSTGRES_USER: nextcloud
+      REDIS_HOST: cache
+      # Behind a TLS-terminating proxy: keep links on HTTPS and read the client IP.
+      # Empty values are ignored.
+      OVERWRITEPROTOCOL: ${OVERWRITEPROTOCOL:-}
+      OVERWRITECLIURL: ${OVERWRITECLIURL:-}
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
+      APACHE_DISABLE_REWRITE_IP: 1
+      PHP_MEMORY_LIMIT: ${PHP_MEMORY_LIMIT:-512M}
+      PHP_UPLOAD_LIMIT: ${PHP_UPLOAD_LIMIT:-512M}
+    mem_limit: ${NEXTCLOUD_MEM_LIMIT:-2g}
+    memswap_limit: ${NEXTCLOUD_MEM_LIMIT:-2g}
+    volumes:
+      - nextcloud-html:/var/www/html
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost/status.php"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 5m
+
+  # Runs Nextcloud background jobs every five minutes.
+  cron:
+    image: nextcloud:35-apache
+    restart: unless-stopped
+    entrypoint: /cron.sh
+    depends_on:
+      db:
+        condition: service_healthy
+      cache:
+        condition: service_healthy
+    mem_limit: ${NEXTCLOUD_CRON_MEM_LIMIT:-1g}
+    memswap_limit: ${NEXTCLOUD_CRON_MEM_LIMIT:-1g}
+    volumes:
+      - nextcloud-html:/var/www/html
+
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_USER: nextcloud
+      POSTGRES_DB: nextcloud
+    mem_limit: ${NEXTCLOUD_DB_MEM_LIMIT:-1g}
+    memswap_limit: ${NEXTCLOUD_DB_MEM_LIMIT:-1g}
+    volumes:
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nextcloud -d nextcloud"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  cache:
+    image: redis:8-alpine
+    restart: unless-stopped
+    mem_limit: ${NEXTCLOUD_CACHE_MEM_LIMIT:-256m}
+    memswap_limit: ${NEXTCLOUD_CACHE_MEM_LIMIT:-256m}
+    volumes:
+      - cache-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  nextcloud-html:
+  db-data:
+  cache-data:

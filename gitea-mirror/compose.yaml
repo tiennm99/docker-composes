@@ -1,0 +1,27 @@
+services:
+  gitea-mirror:
+    image: ghcr.io/raylabshq/gitea-mirror:latest
+    restart: unless-stopped
+    environment:
+      GITHUB_USERNAME: ${GITHUB_USERNAME:?set GITHUB_USERNAME in .env}
+      GITHUB_TOKEN: ${GITHUB_TOKEN:?set GITHUB_TOKEN in .env}
+      GITEA_URL: ${GITEA_URL:?set GITEA_URL in .env}
+      GITEA_USERNAME: ${GITEA_USERNAME:?set GITEA_USERNAME in .env}
+      GITEA_TOKEN: ${GITEA_TOKEN:?set GITEA_TOKEN in .env}
+      BETTER_AUTH_URL: ${GITEA_MIRROR_URL:-http://localhost:4321}
+      BUN_CONFIG_HTTP_IDLE_TIMEOUT: ${GITEA_MIRROR_HTTP_IDLE_TIMEOUT:-3600}
+      # INCLUDE_PRIVATE: ${INCLUDE_PRIVATE:-true}
+      # INCLUDE_PUBLIC: ${INCLUDE_PUBLIC:-true}
+      # MIRROR_STARRED: ${MIRROR_STARRED:-false}
+      # GITEA_ORG_VISIBILITY: ${GITEA_ORG_VISIBILITY:-public}
+      # SCHEDULE_ENABLED: ${SCHEDULE_ENABLED:-false}
+      # SCHEDULE_INTERVAL: ${SCHEDULE_INTERVAL:-0 22 * * *}
+      # SCHEDULE_TIMEZONE: ${SCHEDULE_TIMEZONE:-UTC}
+      # AUTO_MIRROR_REPOS: ${AUTO_MIRROR_REPOS:-false}
+    mem_limit: ${GITEA_MIRROR_MEM_LIMIT:-1g}
+    memswap_limit: ${GITEA_MIRROR_MEM_LIMIT:-1g}
+    volumes:
+      - gitea-mirror-data:/app/data
+
+volumes:
+  gitea-mirror-data:

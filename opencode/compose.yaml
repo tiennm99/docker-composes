@@ -1,0 +1,27 @@
+services:
+  opencode:
+    build:
+      context: .
+      args:
+        OPENCODE_VERSION: ${OPENCODE_VERSION:-2.6.3}
+    restart: unless-stopped
+    init: true
+    command: ["serve", "--hostname", "0.0.0.0", "--port", "4096"]
+    environment:
+      OPENCODE_PASSWORD: ${OPENCODE_PASSWORD:?set OPENCODE_PASSWORD in .env}
+      TZ: ${TZ:-UTC}
+    mem_limit: ${OPENCODE_MEM_LIMIT:-4g}
+    memswap_limit: ${OPENCODE_MEM_LIMIT:-4g}
+    volumes:
+      - opencode-home:/root
+      - opencode-workspace:/workspace
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS -o /dev/null -u \"opencode:$$OPENCODE_PASSWORD\" http://localhost:4096/api/info"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+volumes:
+  opencode-home:
+  opencode-workspace:

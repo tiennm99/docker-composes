@@ -1,0 +1,52 @@
+services:
+  couchdb:
+    image: couchdb:3
+    restart: unless-stopped
+    environment:
+      COUCHDB_USER: ${COUCHDB_USER:-admin}
+      COUCHDB_PASSWORD: ${COUCHDB_PASSWORD:?set COUCHDB_PASSWORD in .env}
+    mem_limit: ${COUCHDB_MEM_LIMIT:-1g}
+    memswap_limit: ${COUCHDB_MEM_LIMIT:-1g}
+    configs:
+      - source: livesync-ini
+        target: /opt/couchdb/etc/default.d/livesync.ini
+    volumes:
+      - couchdb-data:/opt/couchdb/data
+      - couchdb-config:/opt/couchdb/etc/local.d
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS -u \"$$COUCHDB_USER:$$COUCHDB_PASSWORD\" http://localhost:5984/_up"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+# Single node, login on every request, CORS for the Obsidian apps, large documents.
+configs:
+  livesync-ini:
+    content: |
+      [couchdb]
+      single_node = true
+      max_document_size = 50000000
+
+      [cluster]
+      n = 1
+
+      [chttpd]
+      require_valid_user = true
+      enable_cors = true
+      max_http_request_size = 4294967296
+
+      [chttpd_auth]
+      require_valid_user = true
+
+      [httpd]
+      WWW-Authenticate = Basic realm="couchdb"
+      enable_cors = true
+
+      [cors]
+      credentials = true
+      origins = ${COUCHDB_CORS_ORIGINS:-app://obsidian.md,capacitor://localhost,http://localhost}
+
+volumes:
+  couchdb-data:
+  couchdb-config:

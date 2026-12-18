@@ -1,0 +1,4 @@
+services:
+  couchdb:
+    ports:
+      - "${COUCHDB_PORT:-5984}:5984"

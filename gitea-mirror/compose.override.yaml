@@ -1,0 +1,4 @@
+services:
+  gitea-mirror:
+    ports:
+      - "${GITEA_MIRROR_PORT:-4321}:4321"

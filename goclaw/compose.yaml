@@ -1,0 +1,68 @@
+services:
+  # PostgreSQL with pgvector, for agent memory and the knowledge vault.
+  db:
+    image: pgvector/pgvector:pg18
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_USER: goclaw
+      POSTGRES_DB: goclaw
+    mem_limit: ${GOCLAW_DB_MEM_LIMIT:-1g}
+    memswap_limit: ${GOCLAW_DB_MEM_LIMIT:-1g}
+    volumes:
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U goclaw -d goclaw"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  goclaw:
+    image: ghcr.io/nextlevelbuilder/goclaw:full
+    restart: unless-stopped
+    init: true
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      GOCLAW_GATEWAY_TOKEN: ${GOCLAW_GATEWAY_TOKEN:?set GOCLAW_GATEWAY_TOKEN in .env}
+      GOCLAW_ENCRYPTION_KEY: ${GOCLAW_ENCRYPTION_KEY:?set GOCLAW_ENCRYPTION_KEY in .env}
+      GOCLAW_POSTGRES_DSN: postgres://goclaw:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/goclaw?sslmode=disable
+      GOCLAW_HOST: 0.0.0.0
+      GOCLAW_PORT: 18790
+      GOCLAW_CONFIG: /app/data/config.json
+      GOCLAW_SKILLS_DIR: /app/data/skills
+      GOCLAW_AUTO_UPGRADE: ${GOCLAW_AUTO_UPGRADE:-true}
+      # GOCLAW_OWNER_IDS: ${GOCLAW_OWNER_IDS:-}
+      # GOCLAW_TRACE_VERBOSE: ${GOCLAW_TRACE_VERBOSE:-0}
+    mem_limit: ${GOCLAW_MEM_LIMIT:-2g}
+    memswap_limit: ${GOCLAW_MEM_LIMIT:-2g}
+    pids_limit: 200
+    volumes:
+      - goclaw-data:/app/data
+      - goclaw-workspace:/app/workspace
+      - goclaw-workspace:/app/.goclaw
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    # Upstream's hardening: the entrypoint needs only these three capabilities.
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - SETUID
+      - SETGID
+      - CHOWN
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=256m
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:18790/health || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+
+volumes:
+  db-data:
+  goclaw-data:
+  goclaw-workspace:

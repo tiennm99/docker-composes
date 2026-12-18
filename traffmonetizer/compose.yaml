@@ -1,0 +1,15 @@
+services:
+  traffmonetizer:
+    image: traffmonetizer/cli_v2:${TRAFFMONETIZER_IMAGE_TAG:-latest}
+    restart: unless-stopped
+    command: ["--token", "${TRAFFMONETIZER_TOKEN:?set TRAFFMONETIZER_TOKEN in .env}", "start", "accept"]
+    environment:
+      # Keeps the device identity in the volume across updates.
+      HOME: /var/lib/tm
+    mem_limit: ${TRAFFMONETIZER_MEM_LIMIT:-256m}
+    memswap_limit: ${TRAFFMONETIZER_MEM_LIMIT:-256m}
+    volumes:
+      - traffmonetizer-data:/var/lib/tm
+
+volumes:
+  traffmonetizer-data:

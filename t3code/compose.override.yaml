@@ -1,0 +1,4 @@
+services:
+  t3code:
+    ports:
+      - "${T3CODE_HTTP_PORT:-3773}:3773"

@@ -1,0 +1,23 @@
+services:
+  zellij:
+    build: .
+    restart: unless-stopped
+    init: true
+    environment:
+      ZELLIJ_TOKEN: ${ZELLIJ_TOKEN:?set ZELLIJ_TOKEN in .env}
+      TZ: ${TZ:-UTC}
+    mem_limit: ${ZELLIJ_MEM_LIMIT:-2g}
+    memswap_limit: ${ZELLIJ_MEM_LIMIT:-2g}
+    volumes:
+      - zellij-home:/home/ubuntu
+      - zellij-workspace:/workspace
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8082/"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+volumes:
+  zellij-home:
+  zellij-workspace:

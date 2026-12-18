@@ -1,0 +1,4 @@
+services:
+  orca:
+    ports:
+      - "${ORCA_HTTP_PORT:-6768}:6768"

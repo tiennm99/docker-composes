@@ -1,0 +1,74 @@
+services:
+  db:
+    image: mariadb:10.11
+    restart: unless-stopped
+    command:
+      - --max-allowed-packet=128M
+      - --innodb-log-file-size=64M
+    environment:
+      MARIADB_PASSWORD: ${OWNCLOUD_DB_PASSWORD:?set OWNCLOUD_DB_PASSWORD in .env}
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+      MARIADB_DATABASE: owncloud
+      MARIADB_USER: owncloud
+      MARIADB_AUTO_UPGRADE: "1"
+    mem_limit: ${OWNCLOUD_DB_MEM_LIMIT:-1g}
+    memswap_limit: ${OWNCLOUD_DB_MEM_LIMIT:-1g}
+    volumes:
+      - db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  cache:
+    image: redis:7
+    restart: unless-stopped
+    command: ["--databases", "1"]
+    mem_limit: ${OWNCLOUD_CACHE_MEM_LIMIT:-256m}
+    memswap_limit: ${OWNCLOUD_CACHE_MEM_LIMIT:-256m}
+    volumes:
+      - cache-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  owncloud:
+    image: owncloud/server:11
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      cache:
+        condition: service_healthy
+    environment:
+      OWNCLOUD_ADMIN_PASSWORD: ${OWNCLOUD_ADMIN_PASSWORD:?set OWNCLOUD_ADMIN_PASSWORD in .env}
+      OWNCLOUD_DB_PASSWORD: ${OWNCLOUD_DB_PASSWORD:?set OWNCLOUD_DB_PASSWORD in .env}
+      OWNCLOUD_DB_TYPE: mysql
+      OWNCLOUD_DB_HOST: db
+      OWNCLOUD_DB_NAME: owncloud
+      OWNCLOUD_DB_USERNAME: owncloud
+      OWNCLOUD_MYSQL_UTF8MB4: "true"
+      OWNCLOUD_REDIS_ENABLED: "true"
+      OWNCLOUD_REDIS_HOST: cache
+      OWNCLOUD_DOMAIN: ${OWNCLOUD_DOMAIN:-localhost:8080}
+      OWNCLOUD_PROTOCOL: ${OWNCLOUD_PROTOCOL:-http}
+      OWNCLOUD_OVERWRITE_PROTOCOL: ${OWNCLOUD_PROTOCOL:-http}
+      OWNCLOUD_ADMIN_USERNAME: ${OWNCLOUD_ADMIN_USERNAME:-admin}
+    mem_limit: ${OWNCLOUD_MEM_LIMIT:-2g}
+    memswap_limit: ${OWNCLOUD_MEM_LIMIT:-2g}
+    volumes:
+      - owncloud-data:/mnt/data
+    healthcheck:
+      test: ["CMD", "/usr/bin/healthcheck"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
+volumes:
+  db-data:
+  cache-data:
+  owncloud-data:

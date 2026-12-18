@@ -1,0 +1,23 @@
+services:
+  code-server:
+    build: .
+    restart: unless-stopped
+    environment:
+      PASSWORD: ${CODE_SERVER_PASSWORD:?set CODE_SERVER_PASSWORD in .env}
+      TZ: ${TZ:-UTC}
+      # CODE_SERVER_APP_NAME: ${CODE_SERVER_APP_NAME:-code-server}
+    mem_limit: ${CODE_SERVER_MEM_LIMIT:-4g}
+    memswap_limit: ${CODE_SERVER_MEM_LIMIT:-4g}
+    volumes:
+      - code-server-home:/home/coder
+      - code-server-workspace:/workspace
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+volumes:
+  code-server-home:
+  code-server-workspace:

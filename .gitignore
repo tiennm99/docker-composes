@@ -1,0 +1,15 @@
+# Each service keeps its real values in a .env next to compose.yaml
+.env
+*.env
+!.env.example
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/
+
+# Local agent plans, reports and memory
+/plans/
+/.claude/agent-memory/

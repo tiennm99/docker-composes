@@ -1,0 +1,22 @@
+services:
+  couchbase:
+    image: couchbase:community
+    restart: unless-stopped
+    mem_limit: ${COUCHBASE_MEM_LIMIT:-4g}
+    memswap_limit: ${COUCHBASE_MEM_LIMIT:-4g}
+    # File and memory limits from upstream's Docker guide.
+    ulimits:
+      nofile: 40960
+      core: 100000000
+      memlock: 100000000
+    volumes:
+      - couchbase-data:/opt/couchbase/var
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8091/ui/index.html"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+volumes:
+  couchbase-data:

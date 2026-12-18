@@ -1,0 +1,61 @@
+services:
+  litellm:
+    image: ghcr.io/berriai/litellm-database:main-stable
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["--config", "/app/config.yaml", "--port", "4000"]
+    environment:
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?set LITELLM_MASTER_KEY in .env}
+      LITELLM_SALT_KEY: ${LITELLM_SALT_KEY:?set LITELLM_SALT_KEY in .env}
+      DATABASE_URL: postgresql://litellm:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/litellm
+      STORE_MODEL_IN_DB: ${STORE_MODEL_IN_DB:-True}
+      # UI_USERNAME: ${UI_USERNAME:-admin}
+      # UI_PASSWORD: ${UI_PASSWORD:?set UI_PASSWORD in .env}
+      # LITELLM_LOG: ${LITELLM_LOG:-INFO}
+      # Provider keys, referenced from the config as os.environ/<NAME>.
+      # OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      # ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    mem_limit: ${LITELLM_MEM_LIMIT:-2g}
+    memswap_limit: ${LITELLM_MEM_LIMIT:-2g}
+    configs:
+      - source: litellm-config
+        target: /app/config.yaml
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:4000/health/liveliness', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 1m
+
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_USER: litellm
+      POSTGRES_DB: litellm
+    mem_limit: ${LITELLM_DB_MEM_LIMIT:-1g}
+    memswap_limit: ${LITELLM_DB_MEM_LIMIT:-1g}
+    volumes:
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U litellm -d litellm"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+configs:
+  # Proxy config. Models can also be added in the admin UI.
+  litellm-config:
+    content: |
+      model_list: []
+      # model_list:
+      #   - model_name: gpt-4o-mini
+      #     litellm_params:
+      #       model: openai/gpt-4o-mini
+      #       api_key: os.environ/OPENAI_API_KEY
+
+volumes:
+  db-data:

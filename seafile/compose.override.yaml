@@ -1,0 +1,4 @@
+services:
+  seafile:
+    ports:
+      - "${SEAFILE_PORT:-8000}:80"

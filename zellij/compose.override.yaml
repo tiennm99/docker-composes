@@ -1,0 +1,4 @@
+services:
+  zellij:
+    ports:
+      - "${ZELLIJ_PORT:-8082}:8082"
