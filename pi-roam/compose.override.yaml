@@ -1,0 +1,4 @@
+services:
+  pi-roam:
+    ports:
+      - "${PI_ROAM_PORT:-8799}:${PI_ROAM_PORT:-8799}"

@@ -1,0 +1,7 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "container.public-host",
+	"version": "1.0.0",
+	"title": "Public host",
+	"description": "Admits the host name in PI_ROAM_PUBLIC_HOST, which the reverse proxy forwards."
+}

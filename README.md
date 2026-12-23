@@ -80,6 +80,7 @@ there.
 | [orca](orca/) | Headless Orca server for running coding agents, driven from the browser, desktop or mobile app |
 | [owncloud](owncloud/) | ownCloud Classic file sync and share, with MariaDB and Redis |
 | [paseo](paseo/) | Paseo daemon and web UI for running coding agents (Claude Code, Codex, OpenCode) |
+| [pi-roam](pi-roam/) | Pi Roam, a shared browser workspace for coding agents and the apps they build (alpha) |
 | [qbittorrent](qbittorrent/) | qBittorrent with its web UI and VueTorrent, login set from the environment |
 | [seafile](seafile/) | Seafile file sync and share with MariaDB and Redis |
 | [selkies](selkies/) | Selkies reference Ubuntu desktop with Firefox and Chrome in the browser |

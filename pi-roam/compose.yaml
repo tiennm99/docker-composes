@@ -1,0 +1,28 @@
+services:
+  pi-roam:
+    build:
+      context: .
+      args:
+        DEV_PACKAGES: ${PI_ROAM_DEV_PACKAGES:-build-essential python3 unzip zip xz-utils wget jq openssh-client}
+    restart: unless-stopped
+    hostname: pi-roam
+    init: true
+    environment:
+      PI_ROAM_PUBLIC_HOST: ${PI_ROAM_PUBLIC_HOST:-}
+      PI_ROAM_PORT: ${PI_ROAM_PORT:-8799}
+      TZ: ${TZ:-UTC}
+    mem_limit: ${PI_ROAM_MEM_LIMIT:-4g}
+    memswap_limit: ${PI_ROAM_MEM_LIMIT:-4g}
+    volumes:
+      - pi-roam-home:/home/ubuntu
+      - pi-roam-workspace:/workspace
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS -o /dev/null http://localhost:$$PI_ROAM_PORT/"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 300s
+
+volumes:
+  pi-roam-home:
+  pi-roam-workspace:
